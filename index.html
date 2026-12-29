@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Assistente do salão</title>
+<meta name="claude:search" content="Demonstração clicável de um assistente de salão por mensagem. A pessoa alterna entre a dona e a cliente, conversa com o bot e vê a agenda da semana mudar. Celular simulado ao lado da agenda, em vinho e rosa. Também: protótipo de chatbot, mockup de agendamento.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Young+Serif&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd0d8,#3a0b20);--ink:light-dark(#3d0a21,#ffe3e8);--card:light-dark(#fff,#4f1530);--wine:#6b1239;--hot:#ff6438;--soft:light-dark(#ffe9ed,#632341);--line:light-dark(#e9b3bf,#7d3857)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Young Serif",Georgia,serif;font-weight:400;line-height:1.08;margin:0}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{padding:28px max(5vw,16px) 0;max-width:1180px;margin:auto}
+h1{font-size:clamp(32px,5vw,48px)}header p{margin:10px 0 0;max-width:62ch}
+.roles{display:flex;gap:8px;margin-top:18px;flex-wrap:wrap}
+.roles button{border:2px solid var(--wine);background:none;border-radius:99px;padding:9px 20px;min-height:46px;font-weight:600}
+:root[data-theme=dark] .roles button{border-color:var(--line)}
+.roles [aria-pressed=true]{background:var(--wine);color:#fff}
+.roles .new::after{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--hot);margin-left:8px}
+main{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:clamp(20px,4vw,56px);max-width:1180px;margin:auto;padding:22px max(5vw,16px) 40px;align-items:start}
+@media(max-width:660px){main{grid-template-columns:minmax(0,1fr)}}
+.phone{background:#23060f;border-radius:40px;padding:11px;box-shadow:0 18px 0 -8px #0002}
+.scr{border-radius:30px;overflow:hidden;background:var(--soft);display:flex;flex-direction:column;height:650px}
+.top{background:var(--wine);color:#fff;padding:13px 18px;display:flex;gap:12px;align-items:center}
+.top i{width:38px;height:38px;border-radius:50%;background:var(--hot);display:grid;place-items:center;font:400 19px "Young Serif",serif;color:#3d0a21}
+.top b{display:block;line-height:1.2}.top small{font-size:13px;opacity:.85}
+#log{flex:1;overflow-y:auto;padding:14px 12px;display:flex;flex-direction:column;gap:8px}
+.m{max-width:86%;background:var(--card);border-radius:4px 16px 16px 16px;padding:9px 13px;font-size:15px;white-space:pre-line;overflow-wrap:anywhere}
+.m.me{align-self:flex-end;background:var(--wine);color:#fff;border-radius:16px 4px 16px 16px}
+.m small{display:block;font-size:13px;opacity:.8}
+.sys{align-self:center;font-size:13px;text-align:center;padding:4px 14px;opacity:.85}
+.bt{display:flex;flex-direction:column;gap:6px;max-width:86%}
+.bt button{background:var(--card);border:1.5px solid var(--hot);border-radius:12px;min-height:44px;padding:8px 14px;font-weight:600;font-size:15px;text-align:left}
+.bt button:hover{background:var(--hot);color:#3d0a21}
+.wave{display:flex;gap:3px;align-items:center;height:30px}.wave u{width:3px;background:var(--hot);border-radius:2px}
+.shot{background:#fff;color:#3d0a21;border-radius:8px;padding:8px;font-size:13px}.shot span{display:block;background:#ffe0e6;border-radius:8px;padding:5px 8px}
+.quick{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;border-top:1px solid var(--line)}
+.quick button{flex:none;background:var(--hot);color:#3d0a21;border:0;border-radius:99px;min-height:44px;padding:6px 15px;font-weight:600;font-size:14px}
+form{display:flex;gap:8px;padding:8px 10px 14px}
+form input{flex:1;border:1px solid var(--line);background:var(--card);border-radius:99px;min-height:44px;padding:6px 16px;font-size:16px}
+form button{border:0;background:var(--wine);color:#fff;border-radius:99px;padding:0 17px;font-weight:600}
+</style>
+<header><h1>Assistente do salão</h1>
+<p>Converse pelos dois lados e veja a agenda mudar. O Salão Aurora, as pessoas e os horários são fictícios, e as respostas são simuladas nesta página.</p>
+<div class="roles"><button id="r-d" data-a="role" data-v="d">Sou a dona</button><button id="r-c" data-a="role" data-v="c">Sou cliente</button></div></header>
+<main><section class="phone" aria-label="Celular simulado"><div class="scr">
+<div class="top"><i>A</i><div><b id="nm"></b><small id="sb"></small></div></div>
+<div id="log" aria-live="polite"></div><div class="quick" id="quick"></div>
+<form id="f"><input id="txt" autocomplete="off" aria-label="Mensagem" placeholder="Escreva uma mensagem"><button>Enviar</button></form></div></section>
+<style>
+.ag h2{font-size:30px}.ag>p{margin:6px 0 14px}
+.day{display:grid;grid-template-columns:74px minmax(0,1fr);gap:12px;padding:13px 0;border-top:1.5px solid var(--line)}
+.day>b{font:400 19px/1.1 "Young Serif",serif}.day>b small{display:block;font:400 14px Figtree,sans-serif}
+.ev{display:flex;flex-wrap:wrap;gap:7px}
+.e{background:var(--wine);color:#fff;border-radius:9px;padding:6px 11px;font-size:14px;line-height:1.3}.e b{font-weight:600}
+.e.pre{background:var(--hot);color:#3d0a21}.e.block{background:none;color:inherit;border:1.5px dashed var(--ink)}
+.e.now{animation:p .7s ease-out}@keyframes p{from{transform:scale(1.18)}}
+.rs{background:none;border:0;text-decoration:underline;min-height:44px;padding:0;margin-top:8px}
+</style>
+<section class="ag"><h2>Agenda da semana</h2><p id="sum"></p><div id="days"></div><button class="rs" data-a="reset">Recomeçar a demonstração</button></section></main>
+<script>{
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const DAYS=[['Segunda','04/01'],['Terça','05/01'],['Quarta','06/01'],['Quinta','07/01'],['Sexta','08/01'],['Sábado','09/01']];
+const SV={corte:['Corte',1,70],escova:['Escova',1,60],coloracao:['Coloração',3,220]};
+const MENU=[['Agendar horário','ag'],['Preços e serviços','preco'],['Endereço e horário','end'],['Falar com a atendente','hum']];
+const fresh=()=>({role:'d',step:'',dr:{},pend:null,off:0,nw:'',seen:1,ev:[
+[0,10,1,'Carla','corte','ok'],[1,9,3,'Renata','coloracao','ok'],[1,14,1,'Lívia','escova','ok'],[2,11,1,'Paula','corte','ok'],[3,9,1,'Sônia','escova','ok'],[3,16,1,'Bia','corte','ok'],[4,13,3,'Denise','coloracao','ok'],[5,9,1,'Tati','escova','ok']],
+d:[{t:'Oi! Encaminhe uma mensagem, mande áudio, print ou escreva. Eu anoto na agenda depois que você confirmar.'}],
+c:[{t:'Oi! Sou o assistente virtual do Salão Aurora. Como posso ajudar?',b:MENU}]});
+let S=fresh();
+const busy=(d,h,n)=>S.ev.some(e=>e[0]===d&&h<e[1]+e[2]&&e[1]<h+n);
+const free=(d,n)=>{const o=[];for(let h=9;h+n<=18;h++)if(!busy(d,h,n))o.push(h);return o};
+const dn=d=>DAYS[d][0].toLowerCase()+' '+DAYS[d][1];
+const say=(w,t,b,k)=>S[w].push({t,b,k}),me=(w,t,k)=>S[w].push({t,k,me:1});
+const add=(p,st)=>{S.ev.push([p.d,p.h,SV[p.s][1],p.n,p.s,st]);S.nw=p.d+'-'+p.h};
+const norm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function parse(t){const x=norm(t),p={};
+ p.s=/corte|cortar/.test(x)?'corte':/escova/.test(x)?'escova':/color|tint|pintar/.test(x)?'coloracao':undefined;
+ const d=['segunda','terca','quarta','quinta','sexta','sabado'].findIndex(k=>x.includes(k));if(d>=0)p.d=d;
+ const h=x.match(/\b(\d{1,2})\s*(?:h|hs|horas|:00)?\b/);if(h&&+h[1]>=8&&+h[1]<=20)p.h=+h[1];
+ const n=t.match(/(?:^|\s)([A-ZÀ-Ú][a-zà-ú]{2,})/g)?.map(s=>s.trim()).find(s=>!/^(corte|escova|color|segunda|terca|quarta|quinta|sexta|sabado|quero|marca|agenda|bom|boa|ola)/.test(norm(s)));if(n)p.n=n;return p}
+function propose(p){S.pend=p;
+ const q=!p.s?['Qual é o serviço?',Object.keys(SV).map(k=>[SV[k][0],'set','s:'+k])]:p.d==null?['Para que dia?',DAYS.map((d,i)=>[d.join(' '),'set','d:'+i])]:null;
+ if(q)return say('d',...q);const n=SV[p.s][1],f=free(p.d,n);
+ if(p.h==null||!f.includes(p.h)){const m=p.h==null?'Qual horário?':`${DAYS[p.d].join(" ")}, ${p.h}h não dá: está ocupado ou fora do expediente.`;
+  return f.length?say('d',m+' Livres nesse dia:',f.slice(0,5).map(h=>[h+'h','set','h:'+h])):say('d',m+' O dia está cheio. Outro dia?',DAYS.map((d,i)=>[d.join(' '),'set','d:'+i]))}
+ if(!p.n){S.step='dnome';return say('d','De quem é o horário? Escreva o nome.')}
+ say('d',`${p.n}, ${SV[p.s][0].toLowerCase()}, ${dn(p.d)}, ${p.h}h às ${p.h+n}h.\nEstá livre. Salvo?`,[['Salvar','save'],['Corrigir','fix']])}
+const list=d=>{const e=S.ev.filter(e=>e[0]===d).sort((a,b)=>a[1]-b[1]);return e.length?e.map(e=>`${e[1]}h ${e[3]}${e[4]?', '+SV[e[4]][0].toLowerCase():''}`).join('\n'):'Ninguém marcado.'};
+const menu=t=>say('c',t,MENU);
+const A={
+ role(v){S.role=v;if(v==='d')S.seen=1},reset(){S=fresh()},
+ fw(){me('d','Oi, consegue me encaixar quinta às 14h pra um corte? Bjs, Maria','Mensagem encaminhada');propose({n:'Maria',s:'corte',d:3,h:14})},
+ au(){me('d','','audio');say('d','Entendi: "A Ana ligou, escova sexta às dez."');propose({n:'Ana',s:'escova',d:4,h:10})},
+ pr(){me('d','','print');propose({n:'Cida',s:'coloracao',d:2,h:14})},
+ who(){me('d','Quem tenho na quinta?');say('d','Quinta 07/01:\n'+list(3))},
+ blk(){me('d','Bloqueia sábado à tarde');if(busy(5,13,5))return say('d','Já existe algo no sábado à tarde:\n'+list(5));S.ev.push([5,13,5,'Bloqueado','','block']);S.nw='5-13';say('d','Pronto. Sábado 09/01 bloqueado das 13h às 18h.')},
+ set(v){const[k,x]=v.split(':');const p=S.pend||{};p[k]=k==='s'?x:+x;if(k==='d')delete p.h;propose(p)},
+ save(){const p=S.pend;if(!p)return;if(busy(p.d,p.h,SV[p.s][1]))return propose(p);add(p,'ok');S.pend=null;say('d',`Salvo. ${p.n} está na agenda.\nTexto para responder: "Confirmado, ${p.n}! ${DAYS[p.d][0]}, ${p.h}h. Até lá!"`)},
+ fix(){say('d','O que corrigir?',[['Serviço','fx','s'],['Dia','fx','d'],['Horário','fx','h'],['Nome','fx','n']])},
+ fx(v){const p=S.pend||{};delete p[v];if(v==='d')delete p.h;propose(p)},
+ ag(){S.off=0;S.dr={};S.step='';say('c','Qual serviço?',Object.keys(SV).map(k=>[`${SV[k][0]}, R$ ${SV[k][2]}, ${SV[k][1]}h`,'cs',k]))},
+ preco(){S.off=0;menu(Object.values(SV).map(s=>`${s[0]}: R$ ${s[2]} (${s[1]}h)`).join('\n')+'\n\nPosso ajudar em mais alguma coisa?')},
+ end(){S.off=0;menu('Rua das Acácias, 120, Centro.\nSegunda a sábado, das 9h às 18h.\n\nPosso ajudar em mais alguma coisa?')},
+ hum(){S.off=0;S.step='hum';say('c','Certo, já avisei a atendente. Ela responde por aqui.',[['Voltar ao menu','menu']]);say('d','Uma cliente pediu para falar com você. O bot parou nessa conversa.');S.seen=0},
+ menu(){S.off=0;S.step='';menu('Como posso ajudar?')},
+ cs(v){S.dr={s:v};say('c','Para que dia?',DAYS.map((d,i)=>[d.join(' '),'cd',i]).filter(x=>free(x[2],SV[v][1]).length))},
+ cd(v){S.dr.d=+v;say('c','Horários livres:',free(+v,SV[S.dr.s][1]).map(h=>[h+'h','ch',h]).slice(0,8))},
+ ch(v){S.dr.h=+v;S.step='nome';say('c','Qual é o seu nome?',[['Júlia','cn','Júlia']])},
+ cn(v){S.dr.n=v;S.step='';const p=S.dr;say('c',`${p.n}: ${SV[p.s][0].toLowerCase()}, ${dn(p.d)}, às ${p.h}h. Confirma?`,[['Sim, confirmar','cy'],['Trocar','ag']])},
+ cy(){const p={...S.dr};if(busy(p.d,p.h,SV[p.s][1]))return say('c','Esse horário acabou de ser ocupado. Vamos escolher outro?',[['Escolher outro','ag'],['Voltar ao menu','menu']]);add(p,'pre');say('c','Pré-reserva feita! O salão confirma em breve por aqui.',[['Voltar ao menu','menu']]);
+  say('d',`Nova pré-reserva: ${p.n}, ${SV[p.s][0].toLowerCase()}, ${dn(p.d)}, ${p.h}h.`,[['Aceitar','ok',p.d+'-'+p.h],['Recusar','no',p.d+'-'+p.h]]);S.seen=0},
+ ok(v){const e=S.ev.find(e=>e[0]+'-'+e[1]===v);if(!e)return;e[5]='ok';S.nw=v;say('d','Aceito. Já avisei a cliente.');say('c',`Confirmado, ${e[3]}! ${DAYS[e[0]][0]} ${DAYS[e[0]][1]}, às ${e[1]}h.`,MENU)},
+ no(v){S.ev=S.ev.filter(e=>e[0]+'-'+e[1]!==v);say('d','Recusado. O horário voltou a ficar livre.');say('c','Esse horário não vai dar. Quer escolher outro?',[['Escolher outro','ag'],['Voltar ao menu','menu']])}
+};
+const Q={d:[['Mandar áudio','au'],['Encaminhar mensagem','fw'],['Mandar print','pr'],['Quem tenho na quinta?','who'],['Bloquear sábado à tarde','blk']],c:[['Puxar conversa fiada','fiada'],['"Quero escova"','quer']]};
+A.fiada=()=>text('E aí, viu o jogo ontem?');A.quer=()=>text('Quero fazer uma escova');
+function text(t){const w=S.role;me(w,t);
+ if(w==='d'){if(S.step==='dnome'){S.step='';return propose({...S.pend,n:t.slice(0,30)})}
+  if(/quem|agenda d/i.test(t)){const p=parse(t);return say('d',p.d==null?'De qual dia? Escreva, por exemplo: quem tenho na quinta?':dn(p.d)+':\n'+list(p.d))}
+  const p=parse(t);return p.s||p.d!=null||p.h?propose(p):say('d','Não achei um agendamento aqui. Escreva algo como: Ana escova sexta 10h.')}
+ if(S.step==='hum')return;if(S.step==='nome')return A.cn(t.slice(0,30));
+ const x=norm(t),p=parse(t);if(p.s){S.off=0;return A.cs(p.s)}
+ if(/agend|marcar|horario livre/.test(x))return A.ag();if(/prec|quanto|valor/.test(x))return A.preco();if(/onde|endere|abre|fecha/.test(x))return A.end();if(/atendente|pessoa|humano/.test(x))return A.hum();
+ S.off++;if(S.off===1)menu('Só consigo ajudar com estas opções:');else if(S.off===2)menu('Escolha uma opção:');else if(S.off===3)say('c','Quer falar com a atendente?',[['Falar com a atendente','hum'],['Voltar ao menu','menu']])
+ else S.c.push({sys:1,t:'O bot espera um toque em uma opção. Assim não gasta mensagem nem IA.',b:[['Falar com a atendente','hum'],['Voltar ao menu','menu']]})}
+const bub=m=>m.sys?`<div class="sys">${esc(m.t)}</div>`:`<div class="m${m.me?' me':''}">${m.k==='audio'?'<div class="wave">'+[9,18,26,14,22,30,12,20,27,10,16,24,13,8,19,26,11].map(h=>`<u style="height:${h}px"></u>`).join('')+'</div><small>Áudio, 0:06</small>':m.k==='print'?'<div class="shot">Cida<span>Oi! Quero coloração quarta às 14h, tem?</span></div><small>Print da conversa</small>':(m.k?`<small>${esc(m.k)}</small>`:'')+esc(m.t)}</div>`;
+const bts=b=>b.map(x=>`<button data-a="${x[1]}" data-v="${esc(x[2]??'')}" data-l="${esc(x[0])}">${esc(x[0])}</button>`).join('');
+function draw(){const w=S.role,L=S[w];
+ $('r-d').setAttribute('aria-pressed',w==='d');$('r-c').setAttribute('aria-pressed',w==='c');$('r-d').className=S.seen?'':'new';
+ $('nm').textContent=w==='d'?'Minha assistente':'Salão Aurora';$('sb').textContent=w==='d'?'Só a dona acessa':S.step==='hum'?'Atendente assumiu':'Assistente virtual';
+ $('log').innerHTML=L.map((m,i)=>bub(m)+(m.b&&(i===L.length-1||(w==='d'&&m.b[0][1]==='ok'&&S.ev.some(e=>e[5]==='pre'&&e[0]+'-'+e[1]===m.b[0][2])))?`<div class="bt">${bts(m.b)}</div>`:'')).join('');
+ $('quick').innerHTML=bts(Q[w]);$('log').scrollTop=1e6;
+ $('days').innerHTML=DAYS.map((d,i)=>`<div class="day"><b>${d[0]}<small>${d[1]}</small></b><div class="ev">${S.ev.filter(e=>e[0]===i).sort((a,b)=>a[1]-b[1]).map(e=>`<div class="e ${e[5]}${S.nw===e[0]+'-'+e[1]?' now':''}"><b>${e[1]}h às ${e[1]+e[2]}h</b><br>${esc(e[3])}${e[4]?', '+SV[e[4]][0].toLowerCase():''}${e[5]==='pre'?' (a confirmar)':''}</div>`).join('')}</div></div>`).join('');
+ const n=S.ev.filter(e=>e[5]==='ok').length,p=S.ev.filter(e=>e[5]==='pre').length;$('sum').textContent=`${n} horários confirmados`+(p?`, ${p} a confirmar pela dona`:'')+'.';S.nw=''}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a;if(b.closest('.bt'))me(S.role,b.dataset.l);A[a](b.dataset.v);draw()});
+$('f').addEventListener('submit',e=>{e.preventDefault();const t=$('txt').value.trim();if(!t)return;$('txt').value='';text(t);draw()});
+const h=window.claude?.hot;h?.snapshot?.(()=>({S,t:$('txt').value}));
+const go=d=>{if(d?.S){S=d.S;$('txt').value=d.t||''}else A.au();draw()};
+h?.ready?h.ready(go):go(h?.data);
+}</script></body></html>
